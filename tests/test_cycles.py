@@ -31,7 +31,7 @@ class FindPrerequisiteCyclesTests(unittest.TestCase):
         ])
         cycles = find_prerequisite_cycles(catalog)
         self.assertEqual(len(cycles), 1)
-        self.assertEqual(cycles[0], ["C100", "C200"])
+        self.assertEqual(cycles[0], ["C100", "C200", "C100"])
 
     def test_three_course_cycle(self) -> None:
         """Detect a three-course cycle: A -> B -> C -> A."""
@@ -42,7 +42,7 @@ class FindPrerequisiteCyclesTests(unittest.TestCase):
         ])
         cycles = find_prerequisite_cycles(catalog)
         self.assertEqual(len(cycles), 1)
-        self.assertEqual(cycles[0], ["C100", "C200", "C300"])
+        self.assertEqual(cycles[0], ["C100", "C200", "C300", "C100"])
 
     def test_self_prerequisite(self) -> None:
         """A course that requires itself is a cycle of one."""
@@ -51,7 +51,7 @@ class FindPrerequisiteCyclesTests(unittest.TestCase):
         ])
         cycles = find_prerequisite_cycles(catalog)
         self.assertEqual(len(cycles), 1)
-        self.assertEqual(cycles[0], ["C100"])
+        self.assertEqual(cycles[0], ["C100", "C100"])
 
     def test_unknown_prerequisite_ignored(self) -> None:
         """Unknown prerequisite codes are ignored and don't cause cycles."""
@@ -80,7 +80,7 @@ class FindPrerequisiteCyclesTests(unittest.TestCase):
         cycles = find_prerequisite_cycles(catalog)
         # Should find the same cycle exactly once regardless of starting point
         self.assertEqual(len(cycles), 1)
-        self.assertEqual(cycles[0], ["C100", "C200", "C300"])
+        self.assertEqual(cycles[0], ["C100", "C200", "C300", "C100"])
 
     def test_multiple_cycles_deduplicated(self) -> None:
         """Same cycle found via different paths is reported once."""
@@ -92,7 +92,7 @@ class FindPrerequisiteCyclesTests(unittest.TestCase):
         ])
         cycles = find_prerequisite_cycles(catalog)
         self.assertEqual(len(cycles), 1)
-        self.assertEqual(cycles[0], ["C100", "C200"])
+        self.assertEqual(cycles[0], ["C100", "C200", "C100"])
 
     def test_two_separate_cycles(self) -> None:
         """Two independent cycles are both found."""
@@ -107,8 +107,8 @@ class FindPrerequisiteCyclesTests(unittest.TestCase):
         cycles = find_prerequisite_cycles(catalog)
         self.assertEqual(len(cycles), 2)
         # Cycles are sorted lexicographically
-        self.assertEqual(cycles[0], ["C100", "C200"])
-        self.assertEqual(cycles[1], ["C300", "C400"])
+        self.assertEqual(cycles[0], ["C100", "C200", "C100"])
+        self.assertEqual(cycles[1], ["C300", "C400", "C300"])
 
     def test_cycle_canonical_ordering(self) -> None:
         """Cycles start with the minimum code in canonical form."""
@@ -137,7 +137,7 @@ class FindPrerequisiteCyclesTests(unittest.TestCase):
         ])
         cycles = find_prerequisite_cycles(catalog)
         self.assertEqual(len(cycles), 1)
-        self.assertEqual(cycles[0], ["C100", "C200"])
+        self.assertEqual(cycles[0], ["C100", "C200", "C100"])
 
 
 if __name__ == "__main__":

@@ -81,7 +81,8 @@ def find_prerequisite_cycles(catalog: Catalog) -> list[list[str]]:
     for code in sorted(catalog._courses.keys()):
         dfs(code, [], set())
 
-    # Convert to list of lists and sort for deterministic output
-    result = [list(cycle) for cycle in cycles_found]
+    # Convert to list of lists, appending the starting code at the end to close the cycle,
+    # and sort for deterministic output
+    result = [list(cycle) + [cycle[0]] for cycle in cycles_found]
     result.sort(key=lambda c: tuple(c))
     return result
