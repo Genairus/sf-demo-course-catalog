@@ -209,6 +209,15 @@ class CheckTermLoadsTests(unittest.TestCase):
         self.assertIn("15 CU", errors[0])
         self.assertIn("limit 12 CU", errors[0])
 
+    def test_default_min_units_is_zero(self) -> None:
+        """AC-6: Default min_units=0 maintains backward compatibility."""
+        catalog = sample_catalog()
+        # Terms with 0 CU (empty or unknown codes) are NOT reported as under-minimum
+        # when using the default min_units=0.
+        # Empty term + term with unknown codes → both have 0 CU, not reported.
+        errors = check_term_loads([[], ["Z999"], ["not-a-code"]], catalog)
+        self.assertEqual(errors, [])
+
 
 class TestCheckTermLoads(unittest.TestCase):
     """Test cases for check_term_loads per AC-4."""
