@@ -26,6 +26,20 @@ class CheckTermLoadsTests(unittest.TestCase):
             check_term_loads([], catalog, max_units=-5)
         self.assertEqual(str(ctx.exception), "max_units must be positive")
 
+    def test_negative_min_units_raises(self) -> None:
+        """AC-5: ValueError when min_units < 0."""
+        catalog = sample_catalog()
+        with self.assertRaises(ValueError) as ctx:
+            check_term_loads([], catalog, min_units=-1)
+        self.assertEqual(str(ctx.exception), "min_units must be non-negative")
+
+    def test_min_units_exceeds_max_units_raises(self) -> None:
+        """AC-5: ValueError when min_units > max_units."""
+        catalog = sample_catalog()
+        with self.assertRaises(ValueError) as ctx:
+            check_term_loads([], catalog, max_units=5, min_units=10)
+        self.assertEqual(str(ctx.exception), "min_units cannot exceed max_units")
+
     # ------------------------------------------------------------------ #
     # Empty / trivially-valid inputs                                       #
     # ------------------------------------------------------------------ #
@@ -124,6 +138,58 @@ class CheckTermLoadsTests(unittest.TestCase):
         self.assertEqual(errors, [])
 
     # ------------------------------------------------------------------ #
+    # Under-minimum detection                                              #
+    # ------------------------------------------------------------------ #
+
+    def test_term_below_minimum_reports_error(self) -> None:
+        """AC-1/AC-2: Term with total CU below min_units is reported."""
+        catalog = sample_catalog()
+        # C949=4 CU + D197=1 CU = 5 CU, min_units=8
+        errors = check_term_loads([["C949", "D197"]], catalog, min_units=8)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Term 1", errors[0])
+        self.assertIn("5 CU", errors[0])
+        self.assertIn("minimum 8 CU", errors[0])
+
+    def test_term_at_minimum_not_reported(self) -> None:
+        """AC-2: Term exactly at min_units is not reported."""
+        catalog = sample_catalog()
+        # C949=4 CU + D197=1 CU = 5 CU, min_units=5
+        errors = check_term_loads([["C949", "D197"]], catalog, min_units=5)
+        self.assertEqual(errors, [])
+
+    def test_empty_term_below_minimum_reported(self) -> None:
+        """AC-2: Empty term with min_units>0 is reported as 0 CU."""
+        catalog = sample_catalog()
+        errors = check_term_loads([[]], catalog, min_units=1)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Term 1", errors[0])
+        self.assertIn("0 CU", errors[0])
+        self.assertIn("minimum 1 CU", errors[0])
+
+    def test_mixed_over_and_under_messages_in_term_order(self) -> None:
+        """AC-4: Over-limit and under-min errors appear in term order."""
+        catalog = sample_catalog()
+        # Term 1: C949=4 + C950=4 + D335=3 = 11 CU (exceeds limit 10)
+        # Term 2: C949=4 CU (within limits 3-10)
+        # Term 3: empty = 0 CU (below minimum 3)
+        errors = check_term_loads(
+            [["C949", "C950", "D335"], ["C949"], []],
+            catalog,
+            max_units=10,
+            min_units=3,
+        )
+        self.assertEqual(len(errors), 2)
+        self.assertIn("Term 1", errors[0])
+        self.assertIn("exceeds", errors[0])
+        self.assertIn("11 CU", errors[0])
+        self.assertIn("limit 10 CU", errors[0])
+        self.assertIn("Term 3", errors[1])
+        self.assertIn("below", errors[1])
+        self.assertIn("0 CU", errors[1])
+        self.assertIn("minimum 3 CU", errors[1])
+
+    # ------------------------------------------------------------------ #
     # Default limit                                                        #
     # ------------------------------------------------------------------ #
 
@@ -142,6 +208,15 @@ class CheckTermLoadsTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("15 CU", errors[0])
         self.assertIn("limit 12 CU", errors[0])
+
+    def test_default_min_units_is_zero(self) -> None:
+        """AC-6: Default min_units=0 maintains backward compatibility."""
+        catalog = sample_catalog()
+        # Terms with 0 CU (empty or unknown codes) are NOT reported as under-minimum
+        # when using the default min_units=0.
+        # Empty term + term with unknown codes → both have 0 CU, not reported.
+        errors = check_term_loads([[], ["Z999"], ["not-a-code"]], catalog)
+        self.assertEqual(errors, [])
 
 
 class TestCheckTermLoads(unittest.TestCase):
