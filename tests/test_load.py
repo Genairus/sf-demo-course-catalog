@@ -26,6 +26,20 @@ class CheckTermLoadsTests(unittest.TestCase):
             check_term_loads([], catalog, max_units=-5)
         self.assertEqual(str(ctx.exception), "max_units must be positive")
 
+    def test_negative_min_units_raises(self) -> None:
+        """AC-5: ValueError when min_units < 0."""
+        catalog = sample_catalog()
+        with self.assertRaises(ValueError) as ctx:
+            check_term_loads([], catalog, min_units=-1)
+        self.assertEqual(str(ctx.exception), "min_units must be non-negative")
+
+    def test_min_units_exceeds_max_units_raises(self) -> None:
+        """AC-5: ValueError when min_units > max_units."""
+        catalog = sample_catalog()
+        with self.assertRaises(ValueError) as ctx:
+            check_term_loads([], catalog, max_units=5, min_units=10)
+        self.assertEqual(str(ctx.exception), "min_units cannot exceed max_units")
+
     # ------------------------------------------------------------------ #
     # Empty / trivially-valid inputs                                       #
     # ------------------------------------------------------------------ #
