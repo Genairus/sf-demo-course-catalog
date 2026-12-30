@@ -167,6 +167,28 @@ class CheckTermLoadsTests(unittest.TestCase):
         self.assertIn("0 CU", errors[0])
         self.assertIn("minimum 1 CU", errors[0])
 
+    def test_mixed_over_and_under_messages_in_term_order(self) -> None:
+        """AC-4: Over-limit and under-min errors appear in term order."""
+        catalog = sample_catalog()
+        # Term 1: C949=4 + C950=4 + D335=3 = 11 CU (exceeds limit 10)
+        # Term 2: C949=4 CU (within limits 3-10)
+        # Term 3: empty = 0 CU (below minimum 3)
+        errors = check_term_loads(
+            [["C949", "C950", "D335"], ["C949"], []],
+            catalog,
+            max_units=10,
+            min_units=3,
+        )
+        self.assertEqual(len(errors), 2)
+        self.assertIn("Term 1", errors[0])
+        self.assertIn("exceeds", errors[0])
+        self.assertIn("11 CU", errors[0])
+        self.assertIn("limit 10 CU", errors[0])
+        self.assertIn("Term 3", errors[1])
+        self.assertIn("below", errors[1])
+        self.assertIn("0 CU", errors[1])
+        self.assertIn("minimum 3 CU", errors[1])
+
     # ------------------------------------------------------------------ #
     # Default limit                                                        #
     # ------------------------------------------------------------------ #
