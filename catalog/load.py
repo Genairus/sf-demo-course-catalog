@@ -32,6 +32,11 @@ def check_term_loads(
     if max_units <= 0:
         raise ValueError("max_units must be positive")
 
+    if min_units < 0:
+        raise ValueError("min_units must be non-negative")
+    if min_units > max_units:
+        raise ValueError("min_units cannot exceed max_units")
+
     errors: list[str] = []
     for term_num, term in enumerate(terms, start=1):
         total = catalog.total_units(term)
