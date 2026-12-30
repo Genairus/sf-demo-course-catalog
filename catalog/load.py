@@ -44,4 +44,8 @@ def check_term_loads(
             errors.append(
                 f"Term {term_num} exceeds load limit: {total} CU (limit {max_units} CU)"
             )
+        if total < min_units:
+            errors.append(
+                f"Term {term_num} is below the minimum load: {total} CU (minimum {min_units} CU)"
+            )
     return errors
