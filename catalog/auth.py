@@ -20,10 +20,12 @@ def can_edit_catalog(session: Session, now: datetime) -> bool:
     - session.role is exactly 'editor' (AC-4)
     - now is strictly before session.expires_at (AC-3)
 
-    Raises ValueError if session.expires_at is timezone-naive (AC-1).
+    Raises ValueError if session.expires_at or now is timezone-naive (AC-5).
     """
     if session.expires_at.tzinfo is None:
         raise ValueError("session.expires_at must be timezone-aware")
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
     if session.role != "editor":
         return False
     return now < session.expires_at
