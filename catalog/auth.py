@@ -22,9 +22,9 @@ def can_edit_catalog(session: Session, now: datetime) -> bool:
 
     Raises ValueError if session.expires_at or now is timezone-naive (AC-5).
     """
-    if session.expires_at.tzinfo is None:
+    if session.expires_at.utcoffset() is None:
         raise ValueError("session.expires_at must be timezone-aware")
-    if now.tzinfo is None:
+    if now.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
     if session.role != "editor":
         return False

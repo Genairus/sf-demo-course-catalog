@@ -1,7 +1,20 @@
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timezone, tzinfo
 
 from catalog.auth import Session, can_edit_catalog
+
+
+class NoOffset(tzinfo):
+    """A tzinfo that gives no UTC offset, so Python treats its datetimes as naive."""
+
+    def utcoffset(self, dt: datetime | None) -> None:
+        return None
+
+    def dst(self, dt: datetime | None) -> None:
+        return None
+
+    def tzname(self, dt: datetime | None) -> None:
+        return None
 
 
 class SessionTests(unittest.TestCase):
@@ -83,6 +96,21 @@ class CanEditCatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             can_edit_catalog(session, now)
         self.assertIn("timezone-aware", str(ctx.exception))
+
+    def test_tzinfo_without_an_offset_raises_value_error(self) -> None:
+        """A tzinfo with no UTC offset is still naive, so it should raise ValueError (AC-5)."""
+        for expires_tz, now_tz in (
+            (NoOffset(), NoOffset()),
+            (NoOffset(), timezone.utc),
+            (timezone.utc, NoOffset()),
+        ):
+            with self.subTest(expires_tz=expires_tz, now_tz=now_tz):
+                session = Session(
+                    role="editor", expires_at=datetime(2025, 1, 1, 12, tzinfo=expires_tz)
+                )
+                with self.assertRaises(ValueError) as ctx:
+                    can_edit_catalog(session, datetime(2025, 1, 1, 11, tzinfo=now_tz))
+                self.assertIn("timezone-aware", str(ctx.exception))
 
 
 if __name__ == "__main__":
