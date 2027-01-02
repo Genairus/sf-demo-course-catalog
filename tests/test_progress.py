@@ -3,6 +3,7 @@
 import unittest
 
 from catalog import available_courses
+from catalog.progress import missing_prerequisites
 from catalog.codes import InvalidCourseCode
 from tests.fixtures import sample_catalog
 
@@ -155,6 +156,86 @@ class AvailableCoursesTests(unittest.TestCase):
         # Should raise on malformed code
         with self.assertRaises(InvalidCourseCode):
             available_courses(["C949", "bad", "D335"], catalog)
+
+
+class MissingPrerequisitesTests(unittest.TestCase):
+    # Tests for missing_prerequisites function
+
+    def test_course_with_no_prereqs_returns_empty(self) -> None:
+        """Course with no prerequisites returns empty list."""
+        catalog = sample_catalog()
+        # C949 has no prerequisites
+        result = missing_prerequisites([], "C949", catalog)
+        self.assertEqual(result, [])
+        
+        # Also test with some completed courses (shouldn't matter)
+        result = missing_prerequisites(["C949", "D335"], "C949", catalog)
+        self.assertEqual(result, [])
+
+    def test_course_with_all_prereqs_completed_returns_empty(self) -> None:
+        """Course with all prerequisites completed returns empty list."""
+        catalog = sample_catalog()
+        # C950 has prerequisite C949 - complete C949
+        result = missing_prerequisites(["C949"], "C950", catalog)
+        self.assertEqual(result, [])
+        
+        # D287 has prerequisites D335 and D197 - complete both
+        result = missing_prerequisites(["D335", "D197"], "D287", catalog)
+        self.assertEqual(result, [])
+
+    def test_course_with_some_prereqs_missing_returns_sorted(self) -> None:
+        """Course with missing prerequisites returns sorted list of missing prereqs."""
+        catalog = sample_catalog()
+        # D287 has prerequisites D335 and D197 - complete only D335
+        result = missing_prerequisites(["D335"], "D287", catalog)
+        self.assertEqual(result, ["D197"])
+        
+        # Complete nothing - should return both prerequisites sorted
+        result = missing_prerequisites([], "D287", catalog)
+        self.assertEqual(result, ["D197", "D335"])  # sorted order
+        
+        # Complete only one of two
+        result = missing_prerequisites(["D197"], "D287", catalog)
+        self.assertEqual(result, ["D335"])
+
+    def test_normalization_of_completed_codes(self) -> None:
+        """Lowercase and whitespace in completed codes are normalized."""
+        catalog = sample_catalog()
+        # D287 has prerequisites D335 and D197
+        # Pass lowercase, whitespace versions of completed codes
+        result = missing_prerequisites([" d335 ", "d197"], "D287", catalog)
+        self.assertEqual(result, [])  # All prereqs satisfied
+        
+        # Test partial completion with normalization
+        result = missing_prerequisites([" d335 "], "D287", catalog)
+        self.assertEqual(result, ["D197"])
+
+    def test_normalization_of_course_code(self) -> None:
+        """Lowercase and whitespace in course code are normalized."""
+        catalog = sample_catalog()
+        # Pass lowercase, whitespace version of course code
+        result = missing_prerequisites(["C949"], " c950 ", catalog)
+        self.assertEqual(result, [])  # Prereq C949 satisfied
+        
+        # Test with course needing prereqs
+        result = missing_prerequisites([], " d287 ", catalog)
+        self.assertEqual(result, ["D197", "D335"])
+
+    def test_unknown_course_raises_valueerror(self) -> None:
+        """Unknown course code raises ValueError with code name."""
+        catalog = sample_catalog()
+        with self.assertRaises(ValueError) as context:
+            missing_prerequisites([], "Z999", catalog)
+        self.assertIn("Z999", str(context.exception))
+        self.assertIn("not found", str(context.exception).lower())
+
+    def test_unknown_completed_code_raises_valueerror(self) -> None:
+        """Unknown code in completed raises ValueError."""
+        catalog = sample_catalog()
+        with self.assertRaises(ValueError) as context:
+            missing_prerequisites(["X999"], "C950", catalog)
+        self.assertIn("X999", str(context.exception))
+        self.assertIn("not found", str(context.exception).lower())
 
 
 if __name__ == "__main__":

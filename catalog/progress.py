@@ -46,3 +46,42 @@ def available_courses(completed: Iterable[str], catalog: Catalog) -> list[str]:
 
     # Return sorted list
     return sorted(available)
+
+
+def missing_prerequisites(completed: Iterable[str], code: str, catalog: Catalog) -> list[str]:
+    """Return sorted list of prerequisite course codes that have not been completed.
+
+    Args:
+        completed: Iterable of completed course codes (will be normalized)
+        code: The target course code to check prerequisites for (will be normalized)
+        catalog: The course catalog containing course and prerequisite information
+
+    Returns:
+        A sorted list of prerequisite course codes that have not been completed
+
+    Raises:
+        ValueError: If the target course code does not exist in the catalog
+        ValueError: If any completed code does not exist in the catalog
+    """
+    # Normalize the target course code
+    normalized_code = normalize_code(code)
+    
+    # Check if the course exists in the catalog
+    course = catalog.get(normalized_code)
+    if course is None:
+        raise ValueError(f"Course code not found in catalog: {normalized_code}")
+    
+    # Normalize and validate all completed codes
+    completed_set: set[str] = set()
+    for raw_code in completed:
+        completed_code = normalize_code(raw_code)
+        if catalog.get(completed_code) is None:
+            raise ValueError(f"Course code not found in catalog: {completed_code}")
+        completed_set.add(completed_code)
+    
+    # Compute missing prerequisites
+    prerequisites_set = set(course.prerequisites)
+    missing = prerequisites_set - completed_set
+    
+    # Return sorted list
+    return sorted(missing)
